@@ -24,7 +24,7 @@ docker exec -it aidoku-sources /bin/sh
 cd /<document_root>/aidoku-sources/sources/<source name>
 
 # 如果更改的內容沒有更新
-rm ../../target/release
+rm -rf ../../target/release
 
 aidoku package
 

@@ -58,7 +58,7 @@ cargo test -- --nocapture
 ```
 cd /<document_root>/aidoku-sources/sources/<source name>
 
-rm ../../target/release
+rm -rf ../../target/release
 
 aidoku package
 
