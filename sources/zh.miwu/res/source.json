@@ -1,14 +1,10 @@
 {
   "info": {
-    "id": "zh.baka",
-    "name": "巴卡漫畫",
-    "version": 9,
+    "id": "zh.miwu",
+    "name": "迷霧漫畫",
+    "version": 0,
     "urls": [
-      "https://bakamh.com",
-      "https://bakamh.ru",
-      "https://baka1.cfd",
-      "https://baka2.cfd",
-      "https://baka3.cfd"
+      "https://miwumh.com"
     ],
     "contentRating": 2,
     "languages": [
@@ -34,6 +30,7 @@
     }
   ],
   "config": {
+    "allowsBaseUrlSelect": true,
     "hidesFiltersWhileSearching": true,
     "supportsAuthorSearch": true,
     "supportsTagSearch": true

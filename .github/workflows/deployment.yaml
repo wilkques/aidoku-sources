@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       exclude_sources:
-        description: "要跳過編譯的來源資料夾名稱，逗號分隔（例如 zh.happy,zh.baka）"
+        description: "要跳過編譯的來源資料夾名稱，逗號分隔（例如 zh.happy,zh.miwu）"
         required: false
         default: "zh.happy"
 

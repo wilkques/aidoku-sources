@@ -1,7 +1,7 @@
 use aidoku::{
     FilterValue, Result,
     alloc::{String, Vec, string::ToString as _},
-    helpers::uri::encode_uri,
+    helpers::uri::{encode_uri, encode_uri_component},
     prelude::*,
 };
 
@@ -21,9 +21,8 @@ pub enum Url {
         m_orderby: String,
         page: i32,
     },
-    Search {
-        by: String,
-        query: String,
+    Tag {
+        tag: String,
         page: i32,
     },
     Chapter {
@@ -50,13 +49,18 @@ impl Url {
 
         match self {
             Self::Chapter { id } => {
-                format!("{}/manga/{}/", base_url, id)
+                format!("{}/manhwa/{}/", base_url, id)
             }
             Self::Book { id } => {
-                format!("{}/manga/{}/", base_url, id)
+                format!("{}/manhwa/{}/", base_url, id)
             }
-            Self::Search { by, query, page } => {
-                format!("{}/manga-{}/{}/page/{}/", base_url, by, query, page)
+            Self::Tag { tag, page } => {
+                format!(
+                    "{}/manhwa-tag/{}/page/{}/",
+                    base_url,
+                    encode_uri_component(tag),
+                    page
+                )
             }
             Self::Filter {
                 query,
@@ -93,11 +97,11 @@ impl Url {
                     "{}{}/?s={}&op={}&post_type=wp-manga&author={}&artist={}&release={}&adult={}&m_orderby={}{}{}",
                     base_url,
                     page_str,
-                    query,
+                    encode_uri_component(query),
                     op,
-                    author,
-                    artist,
-                    release,
+                    encode_uri_component(author),
+                    encode_uri_component(artist),
+                    encode_uri_component(release),
                     adult,
                     m_orderby,
                     genre_str,
@@ -123,13 +127,8 @@ impl Url {
                     "作者" => author = value.clone(),
                     "畫家" => artist = value.clone(),
                     "發布年分" => release = value.clone(),
-                    "author" => {
-                        return Ok(Self::Search {
-                            by: "author".to_string(),
-                            query: value.clone(),
-                            page,
-                        });
-                    }
+                    // 點作者名搜尋：走網站的 `author=` 參數（用名稱即可，不必知道網址代稱）
+                    "author" => author = value.clone(),
                     _ => continue,
                 },
                 FilterValue::Sort { index, .. } => {
@@ -169,9 +168,8 @@ impl Url {
                     "條件" => op = value.clone(),
                     "內容" => adult = value.clone(),
                     "genre" => {
-                        return Ok(Self::Search {
-                            by: "tag".to_string(),
-                            query: value.clone(),
+                        return Ok(Self::Tag {
+                            tag: value.clone(),
                             page,
                         });
                     }

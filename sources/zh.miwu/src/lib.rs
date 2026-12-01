@@ -20,9 +20,9 @@ use crate::fetch::{Fetch, Web};
 use crate::html::GenManga;
 use crate::url::Url;
 
-struct Bakamh;
+struct Miwu;
 
-impl Source for Bakamh {
+impl Source for Miwu {
     fn new() -> Self {
         Self
     }
@@ -93,13 +93,13 @@ fn error_page(error: AidokuError) -> Page {
     }
 }
 
-impl BaseUrlProvider for Bakamh {
+impl BaseUrlProvider for Miwu {
     fn get_base_url(&self) -> Result<String> {
         Ok(settings::get_base_url())
     }
 }
 
-impl ListingProvider for Bakamh {
+impl ListingProvider for Miwu {
     fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
         let filters = match listing.id.as_str() {
             "dailymanga" => vec![FilterValue::Sort {
@@ -133,8 +133,8 @@ impl ListingProvider for Bakamh {
 
 // 章節圖片跟網站在同一個 CF zone，app 用 URLSession 下載一定被擋。載入失敗時閱讀器會帶著
 // 失敗的請求呼叫這裡（Aidoku `ReaderPageView` / `ReaderWebtoonPageNode` 的 processWithoutImage），
-// 改用帶著 clearance 的 WebView 抓回來。成功載入的圖片（例如已快取）直接原樣回傳。
-impl PageImageProcessor for Bakamh {
+// 改從目前網域的 WebView 抓回來。成功載入的圖片（例如已快取）直接原樣回傳。
+impl PageImageProcessor for Miwu {
     fn process_page_image(
         &self,
         response: ImageResponse,
@@ -150,22 +150,21 @@ impl PageImageProcessor for Bakamh {
             .ok_or_else(|| error!("No image url"))?;
 
         // 閱讀器用 `try?` 呼叫這裡，錯誤不會顯示在畫面上，只能靠 log 查
-        let data = Web::new()
-            .and_then(|web| web.image(&url))
-            .inspect_err(|error| aidoku::println!("[baka] page image failed: {:?}", error))?;
+        let data = Web::image(&url)
+            .inspect_err(|error| aidoku::println!("[miwu] page image failed: {:?}", error))?;
 
         Ok(ImageRef::new(&data))
     }
 }
 
-impl DynamicSettings for Bakamh {
+impl DynamicSettings for Miwu {
     fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
         Ok(settings::get_cf_settings())
     }
 }
 
 register_source!(
-    Bakamh,
+    Miwu,
     BaseUrlProvider,
     ListingProvider,
     Home,

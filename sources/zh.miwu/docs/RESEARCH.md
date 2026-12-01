@@ -1,6 +1,9 @@
-# bakamh（巴卡漫畫）Cloudflare 解法筆記
+# miwu（原 zh.baka，網站 bakamh）Cloudflare 解法筆記
 
-> **目前解法總結（2026-09-26，已實機驗證：列表、封面、詳情、章節圖片全部正常）**
+> **注意（2026-12-01）**：下面是 bakamh 時期的解法。miwumh.com 擋 XHR，頁面與封面已改用開網頁的方式，
+> 見 2.9（2026-12-01 使用者實機回報正常）。
+>
+> **舊解法總結（2026-09-26，已實機驗證：列表、封面、詳情、章節圖片全部正常）**
 >
 > **問題**：bakamh.com／.ru、baka3.me 全站都在 Cloudflare **interactive** 挑戰後面（`cType: 'interactive'`，
 > 必須真人點擊）。頁面和 `/wp-content/uploads/` 的封面都一樣，app 用 URLSession 發的請求一律被擋。
@@ -15,7 +18,7 @@
 > 4. **章節圖片**：`PageImageProcessor`。app 直接下載失敗時，閱讀器會把請求交給來源，來源改從 WebView
 >    重新抓圖，再用 `ImageRef::new` 交回去。
 >
-> **使用者操作**：出現「Cloudflare 驗證已失效」時，到 瀏覽 → 巴卡漫畫 → 齒輪 →「Cloudflare 驗證（網域）」
+> **使用者操作**：出現「Cloudflare 驗證已失效」時，到 瀏覽 → miwu → 齒輪 →「Cloudflare 驗證（網域）」
 > 完成驗證，關閉視窗後再重試。換網域後要重新打開設定頁、再驗證一次。
 >
 > **需求**：Aidoku 0.9（對應 aidoku-rs `e1320b0`）、iOS 17 以上（`.forSource` store 才是持久化的）。
@@ -44,6 +47,12 @@
 ## 二、實作細節與踩過的坑
 
 ### 2.1 驗證按鈕：一顆、跟著目前網域走
+
+> **2026-12-01 更新**：網址選單改回跟 `zh.jmtt` 一樣的內建選單（`source.json` 的 `allowsBaseUrlSelect` +
+> `info.urls`，目前只有 `miwumh.com`），`settings.rs` 不再自己產生 `SelectSetting`，只保留要跟清單第一個
+> 一致的 `DEFAULT_BASE_URL`。代價就是下面最後一點：切換網址後要重新打開設定頁，按鈕才會換網域。
+> 注意：設定值 `url` 只有空的時候才寫入預設值，手機上若存著舊網域，更新來源不會自動換掉。
+> 下面是舊網域（bakamh）時期的紀錄；`miwumh.com` 的現況見 2.9。
 
 `source.json` 開啟了 `allowsBaseUrlSelect`，使用者可以在三個網域之間切換，而 clearance 是**每個網域各自獨立**的。
 
@@ -78,7 +87,7 @@
 - 封面載入失敗時，app **不會**回頭呼叫來源（`MangaGridCell` 只走 `CoverRecovery`；`CoverImageProcessor`
   只在載入成功時才執行），所以只能在抓列表時就先把圖抓好。
 - `Web::list` → `inline_covers`：依序抓這一頁的封面，轉成 `data:<type>;base64,...`。某張失敗就保留原網址，
-  並在 log 印出 `[baka] covers inlined X/Y, first error: ...`。
+  並在 log 印出 `[miwu] covers inlined X/Y, first error: ...`。
 
 ### 2.4 WebView 的 `eval_async` 在這版 Aidoku 不能用
 
@@ -117,7 +126,7 @@ webView.evaluateJavaScript(wrappedScript) { _, error in
 等錯誤時觸發），來源再從 `bakamh.com` origin 的 WebView 發 XHR 抓回來，自然帶上 Referer 和 Origin。
 **`PageImageProcessor` 要保留。**
 
-閱讀器是用 `try?` 呼叫處理器的，錯誤不會顯示在畫面上，所以失敗時會印 `[baka] page image failed: ...` 到 log。
+閱讀器是用 `try?` 呼叫處理器的，錯誤不會顯示在畫面上，所以失敗時會印 `[miwu] page image failed: ...` 到 log。
 
 ### 2.6 帳號登入（限登入的漫畫）
 
@@ -174,6 +183,56 @@ source 端沒辦法自動打開設定頁的驗證視窗：SDK 沒有任何顯示
 
 ---
 
+### 2.9 miwumh.com 驗證後仍被擋（2026-12-01，測試中）
+
+- 實機：完成驗證後首頁仍顯示「Cloudflare 驗證已失效（miwumh.com）」。當時的版本被擋一次就報錯。
+- 桌面 Chrome 在已通過驗證的狀態下，同源 XHR 抓首頁和搜尋列表都是 200，列表選擇器 `.mkjp-sr__item` 抓得到。
+- 09-26 實機驗證成功的版本有自動重試，11-17（`274b76d`）拿掉。12-01 加回來實機測（3 次、間隔 1 秒）：
+  最新更新的搜尋列表（`m_orderby=latest`）**3 次都是 403**，重試無效，已再次拿掉。第一次被擋就停，錯誤訊息保留
+  HTTP 狀態和網址。原因仍未確認。
+- 同一支手機（Aidoku 0.9.1）：`zh.hip` 正常；驗證視窗點開直接進到首頁，沒有出現挑戰。
+- 查 AidokuRunner 原始碼（`2ed3f0d`）：驗證視窗跟來源 WebView 都是 `.forSource(key: 來源 id)`；`webview.load` 不加
+  任何 header；`wait_for_load` 只有 didFinish 會放行（載入失敗會一直卡住）；`get_cookies()` 含 HttpOnly。
+
+**診斷版（`fetch.rs::diagnose`，暫時）**：XHR 被擋時回報 ① 原本狀態碼 ② store 裡的 `cf_clearance`
+③ 開啟首頁 3 秒後是不是驗證頁 ④ 開首頁後同一網址的 XHR。判讀：
+
+| 結果 | 解法 |
+|---|---|
+| ④ 200 | A：`Web::new` 先開首頁，再照舊用 XHR |
+| ③ 非驗證頁、④ 403 | B：每頁用開網頁的方式抓；封面、章節圖另外處理 |
+| ③ 驗證頁 | A、B 都不行，背景 WebView 沒被認可 |
+
+**實機結果（12-01 18:19）**：① 403 ② `.miwumh.com` 的 `cf_clearance` 存在、剩約 365 天 ③ 非驗證頁、
+標題是首頁 ④ 403 challenge。cookie 有共享、背景 WebView 開得了網頁，只有 XHR 被擋 → **解法 B**（只實測過
+開首頁，搜尋／詳情頁在手機上用開網頁方式是否通過還沒驗證）。
+
+**桌面 Chrome 查到的網站差異**（同日）：
+- 漫畫路徑是 `/manhwa/{id}/`、章節 `/manhwa/{id}/c-N/`（`/manga/{id}/` 是 404）；四種排序各兩頁 96 筆都是 `manhwa`。
+- 列表的 XHR 是 200，**詳情頁的 XHR／fetch 是 403**（沒有 `cf-mitigated`），直接開頁面正常。
+- 詳情頁沒有 `.author-content`，`.post-content_item` 只剩「标签」（狀態可能在 `.mkjp-tagc__status`）。
+- 章節圖在 `t1.bakamh.de`（71 張，`img[id^=image-]`），用 `crossOrigin=anonymous` 載入成功；封面在 `miwumh.com`。
+
+**12-01 已實作解法 B（診斷程式已移除）**
+
+- 頁面：`Web::open` 每頁開一個新 WebView、`load_blocking` 開網址（不設 header），有 `window._cf_chl_opt` 就報
+  驗證失效，否則讀 `outerHTML` 解析。每頁新開是因為 host 的載入完成訊號是累加的 semaphore。
+- 封面：列表頁自己的 `<img>` 畫到 canvas 轉 `data:image/jpeg`；沒載完只等一次 2 秒。
+- 章節圖：沿用空白文件 + 跨網域 XHR（`Web::image`）。
+- 解析：`/manhwa/{id}/`；標籤 `/manhwa-tag/{名稱}/`；點作者改用 `?author=`；作者 `.mkjp-mh__by a`；
+  狀態 `.mkjp-mh__badge`；章節連結 `a:not(.mkjp-chapter__thumb)`；類型篩選值換新。
+- 章節有「有縮圖」和「無縮圖」兩種結構（有的漫畫混用、有的整部無縮圖）。第一版只抓 `.mkjp-chapter__text a`，
+  無縮圖的章節會讓整個詳情頁報 `No link found`（只拿一部漫畫驗證沒發現）。改後在桌面 Chrome 抽查 13 部，
+  連結、標題、日期都沒有缺。
+- 12-01 18:36 實機：首頁、詳情頁正常，**開章節時 `Web::open` 偵測到 `_cf_chl_opt`**（閱讀器顯示驗證失效），
+  圖片根本還沒開始抓。桌面 Chrome 抽查的章節頁沒有挑戰；`t1.bakamh.de` 圖片用 curl 直接下載是 200。
+  新版偵測到挑戰時多等 5 秒再看一次（不重新請求），仍在就回報挑戰類型、標題、章節圖數量。
+- 之後使用者實機回報「正常了」。**沒有確認是哪個因素解決的**：多等 5 秒，或在驗證視窗裡開章節完成驗證。
+  下次再遇到章節頁被擋，先分辨這兩者。
+- 桌面 Chrome 驗證過：列表（含類型＋狀態篩選）、封面轉換 12/12、詳情、201 個章節、標籤頁、章節圖 XHR 200。
+
+---
+
 ## 三、不要再嘗試的方向
 
 - 用 URLSession（`Request::send()`）帶 cookie：CF 只信任解驗證的 WKWebView（hip 9.4.2）。
@@ -188,6 +247,6 @@ source 端沒辦法自動打開設定頁的驗證視窗：SDK 沒有任何顯示
 
 | log | 何時出現 | 代表 |
 |---|---|---|
-| `[baka] covers inlined X/Y, first error: ...` | 列表有封面沒抓到 | 看錯誤：`HTTP 403 cf-mitigated=challenge` 代表驗證失效 |
-| `[baka] cover fetch failed: ...` | 整批封面抓取失敗 | WebView／eval 本身出錯 |
-| `[baka] page image failed: ...` | 章節圖片補抓失敗 | 閱讀器畫面上看不到這個錯誤，只能看 log |
+| `[miwu] covers inlined X/Y, first error: ...` | 列表有封面沒抓到 | 看錯誤：`HTTP 403 cf-mitigated=challenge` 代表驗證失效 |
+| `[miwu] cover fetch failed: ...` | 整批封面抓取失敗 | WebView／eval 本身出錯 |
+| `[miwu] page image failed: ...` | 章節圖片補抓失敗 | 閱讀器畫面上看不到這個錯誤，只能看 log |

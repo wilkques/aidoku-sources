@@ -77,7 +77,7 @@ impl GenManga for Document {
     }
 
     fn detail(&self, manga: &mut Manga) -> Result<()> {
-        manga.authors = self.select(".author-content > a").map(|list| {
+        manga.authors = self.select(".mkjp-mh__by a").map(|list| {
             list.map(|element| element.text().unwrap_or_default().trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<String>>()
@@ -100,24 +100,18 @@ impl GenManga for Document {
                 .collect::<Vec<String>>()
         });
 
-        // 狀態列沒有固定位置（前後會多出收藏、評論等項目），改用標題文字「状态」找
+        // 狀態是標題區的標章，看到的文字有「连载中」「完结」
         let status_text = self
-            .select(".post-content_item")
-            .and_then(|items| {
-                items
-                    .filter(|item| {
-                        item.select_first(".summary-heading")
-                            .and_then(|heading| heading.text())
-                            .is_some_and(|text| text.contains("状态"))
-                    })
-                    .find_map(|item| item.select_first(".summary-content")?.text())
-            })
+            .select_first(".mkjp-mh__badge")
+            .and_then(|badge| badge.text())
             .unwrap_or_default();
 
-        manga.status = match status_text.trim() {
-            "连载中" => MangaStatus::Ongoing,
-            "已完结" => MangaStatus::Completed,
-            _ => MangaStatus::Unknown,
+        manga.status = if status_text.contains("连载") {
+            MangaStatus::Ongoing
+        } else if status_text.contains("完结") {
+            MangaStatus::Completed
+        } else {
+            MangaStatus::Unknown
         };
 
         manga.viewer = Viewer::Webtoon;
@@ -133,8 +127,10 @@ impl GenManga for Document {
             .ok_or_else(|| error!("No chapter items found"))?;
 
         for item in items {
+            // 章節有兩種結構，同一部漫畫裡可能混用：有縮圖的是「縮圖 `<a>`（沒有文字）+
+            // `.mkjp-chapter__text > a`」，沒縮圖的 `<a>` 直接放在 `<li>` 底下。排除縮圖連結兩種都抓得到
             let atag = item
-                .select_first("a")
+                .select_first("a:not(.mkjp-chapter__thumb)")
                 .ok_or_else(|| error!("No link found"))?;
 
             let href = atag.attr("href").unwrap_or_default();
@@ -262,7 +258,7 @@ impl GenManga for Document {
         // 限登入的章節，未登入時頁面上不會有任何 `image-N`；與其回傳空白章節，不如講清楚
         if pages.is_empty() {
             bail!(
-                "這個章節沒有圖片，可能需要登入才能看。請到 瀏覽 → 巴卡漫畫 → 齒輪 →「登入帳號（{}）」登入後再試",
+                "這個章節沒有圖片，可能需要登入才能看。請到 瀏覽 → 迷霧漫畫 → 齒輪 →「登入帳號（{}）」登入後再試",
                 settings::cf_host(&settings::get_base_url())
             );
         }

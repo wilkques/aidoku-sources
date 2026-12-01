@@ -1,12 +1,12 @@
 use aidoku::{
-    GroupSetting, LoginMethod, LoginSetting, SelectSetting, Setting,
+    GroupSetting, LoginMethod, LoginSetting, Setting,
     alloc::{Vec, format, string::String, vec},
     imports::defaults::{DefaultValue, defaults_get, defaults_set},
 };
 
 const BASE_URL_KEY: &str = "url";
-const DEFAULT_BASE_URL: &str = "https://bakamh.com";
-const BASE_URLS: [&str; 3] = ["https://bakamh.com", "https://bakamh.ru", "https://baka3.me"];
+// 網址清單在 `res/source.json` 的 `info.urls`（選單由 app 產生）；這裡的預設值要跟清單第一個一致
+const DEFAULT_BASE_URL: &str = "https://miwumh.com";
 
 pub fn get_base_url() -> String {
     let mut base_url = defaults_get::<String>(BASE_URL_KEY).unwrap_or_default();
@@ -25,29 +25,11 @@ pub fn get_base_url() -> String {
 
 // Cloudflare 驗證按鈕要開「目前選用的網址」，但 settings.json 只能寫死網址：web 登入視窗
 // 只讀 `url`，`urlKey` 只有 OAuth 會用（Aidoku `SettingView.swift`），所以改成動態產生。
-// 設定頁收到 `refresh-settings` 通知時會重新呼叫 `get_dynamic_settings`。
+// app 每次打開來源設定頁都會重新呼叫 `get_dynamic_settings`。內建網址選單切換後不會刷新
+// 設定頁，要重新打開設定頁，按鈕才會換成新網址。
 pub fn get_cf_settings() -> Vec<Setting> {
     let base_url = get_base_url();
     let host = cf_host(&base_url);
-
-    // 網址選單自己出，不用 source.json 的 `allowsBaseUrlSelect`：內建那個選單只有
-    // `refreshes: ["content"]`（AidokuRunner `Source.swift`），切換後設定頁不會重新載入，
-    // 下面的驗證 / 登入按鈕就一直停在舊網址。這裡多加 "settings" 讓按鈕跟著換。
-    let url_select = SelectSetting {
-        key: BASE_URL_KEY.into(),
-        title: "網址".into(),
-        refreshes: Some(vec!["content".into(), "listings".into(), "settings".into()]),
-        values: BASE_URLS.iter().map(|url| (*url).into()).collect(),
-        default: Some(DEFAULT_BASE_URL.into()),
-        ..Default::default()
-    };
-
-    let url_group = GroupSetting {
-        key: "urlGroup".into(),
-        title: "網址".into(),
-        items: vec![url_select.into()],
-        ..Default::default()
-    };
 
     let login = LoginSetting {
         // 每個網域各自一把 key：clearance 是分網域的，換網址後不該沿用「已驗證」的狀態
@@ -67,14 +49,14 @@ pub fn get_cf_settings() -> Vec<Setting> {
         key: "cfGroup".into(),
         title: "Cloudflare".into(),
         footer: Some(
-            "全站受 Cloudflare 保護。出現「Cloudflare 驗證已失效」時，點上面的按鈕，在開啟的頁面完成驗證，看到網站內容就代表成功，關閉視窗後再重試。換網址後要再驗證一次。".into(),
+            "全站受 Cloudflare 保護。出現「Cloudflare 驗證已失效」時，點上面的按鈕，在開啟的頁面完成驗證，看到網站內容就代表成功，關閉視窗後再重試。換網址後請重新打開設定頁，再驗證一次。".into(),
         ),
         items: vec![login.into()],
         ..Default::default()
     };
 
     // 帳號登入也是同一套機制：網站的登入是首頁上的 JS 彈窗，web 登入視窗是完整的 WKWebView，
-    // 在裡面登入後 WordPress 的登入 cookie 會落在同一個 per-source store，`Web` 的 XHR 自動帶上。
+    // 在裡面登入後 WordPress 的登入 cookie 會落在同一個 per-source store，`Web` 開網頁時自動帶上。
     let account = LoginSetting {
         // 登入狀態也是分網域的（cookie 綁網域）
         key: format!("account_{}", host.replace('.', "_")).into(),
@@ -91,16 +73,16 @@ pub fn get_cf_settings() -> Vec<Setting> {
         key: "accountGroup".into(),
         title: "帳號".into(),
         footer: Some(
-            "部分漫畫要登入才能看。點上面的按鈕會打開網站首頁，用網站右上角的登入功能登入後關閉視窗即可。按鈕的「重設登入狀態」不會真的登出，要登出請在視窗裡用網站的登出功能。換網址後要重新登入。".into(),
+            "部分漫畫要登入才能看。點上面的按鈕會打開網站首頁，用網站右上角的登入功能登入後關閉視窗即可。按鈕的「重設登入狀態」不會真的登出，要登出請在視窗裡用網站的登出功能。換網址後請重新打開設定頁，再登入一次。".into(),
         ),
         items: vec![account.into()],
         ..Default::default()
     };
 
-    vec![url_group.into(), group.into(), account_group.into()]
+    vec![group.into(), account_group.into()]
 }
 
-/// "https://bakamh.ru" -> "bakamh.ru"
+/// "https://miwumh.com" -> "miwumh.com"
 pub fn cf_host(base_url: &str) -> &str {
     base_url
         .trim_start_matches("https://")

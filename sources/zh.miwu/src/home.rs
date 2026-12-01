@@ -5,9 +5,9 @@ use aidoku::{
     imports::std::send_partial_result,
 };
 
-use crate::{Bakamh, fetch::Web, url::Url};
+use crate::{Miwu, fetch::Fetch, url::Url};
 
-impl Home for Bakamh {
+impl Home for Miwu {
     fn get_home(&self) -> Result<HomeLayout> {
         send_partial_result(&HomePartialResult::Layout(HomeLayout {
             components: vec![
@@ -34,9 +34,6 @@ impl Home for Bakamh {
             ],
         }));
 
-        // 四個分類共用同一個 WebView，依序抓（見 fetch.rs 的 `Web`）
-        let web = Web::new()?;
-
         let sort_list = |index: i32| -> Result<Vec<Manga>> {
             let url = Url::filters(
                 None,
@@ -49,10 +46,10 @@ impl Home for Bakamh {
             )?
             .to_string();
 
-            Ok(web.list(&url)?.entries)
+            Ok(Fetch::list(url)?.entries)
         };
 
-        // 依序抓、遇錯即停：被擋時第一個分類就會失敗，不用把四個都重試一輪才回報
+        // 依序抓、遇錯即停：被擋時第一個分類就會失敗，不用再開其他三頁
         let dailymanga = sort_list(1)?;
         let rankmanga = sort_list(2)?;
         let viewmanga = sort_list(3)?;
