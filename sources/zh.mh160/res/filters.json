@@ -1,0 +1,271 @@
+[
+    {
+        "type":  "sort",
+        "title":  "排序",
+        "options":  [
+                        "更新時間",
+                        "熱門人氣"
+                    ],
+        "canAscend":  false
+    },
+    {
+        "type":  "select",
+        "title":  "进度",
+        "options":  [
+                        "全部",
+                        "完结",
+                        "连载中"
+                    ],
+        "ids":  [
+                    "all",
+                    "wanjie",
+                    "lianzai"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "题材",
+        "options":  [
+                        "全部",
+                        "热血",
+                        "格斗",
+                        "科幻",
+                        "竞技",
+                        "搞笑",
+                        "推理",
+                        "恐怖",
+                        "耽美",
+                        "少女",
+                        "恋爱",
+                        "生活",
+                        "战争",
+                        "故事",
+                        "冒险",
+                        "魔幻",
+                        "玄幻",
+                        "校园",
+                        "悬疑",
+                        "萌系",
+                        "穿越",
+                        "后宫",
+                        "都市",
+                        "武侠",
+                        "历史",
+                        "同人",
+                        "励志",
+                        "百合",
+                        "治愈",
+                        "机甲",
+                        "纯爱",
+                        "美食",
+                        "血腥",
+                        "僵尸",
+                        "恶搞",
+                        "虐心",
+                        "动作",
+                        "惊险",
+                        "唯美",
+                        "震撼",
+                        "复仇",
+                        "侦探",
+                        "脑洞",
+                        "奇幻",
+                        "宫斗",
+                        "爆笑",
+                        "运动",
+                        "青春",
+                        "灵异",
+                        "古风",
+                        "权谋",
+                        "节操",
+                        "明星",
+                        "暗黑",
+                        "社会",
+                        "浪漫",
+                        "栏目",
+                        "仙侠",
+                        "其他",
+                        "伪娘"
+                    ],
+        "ids":  [
+                    "all",
+                    "rexue",
+                    "gedou",
+                    "kehuan",
+                    "jingji",
+                    "gaoxiao",
+                    "tuili",
+                    "kongbu",
+                    "danmei",
+                    "shaonv",
+                    "lianai",
+                    "shenghuo",
+                    "zhanzheng",
+                    "gushi",
+                    "maoxian",
+                    "mohuan",
+                    "xuanhuan",
+                    "xiaoyuan",
+                    "xuanyi",
+                    "mengxi",
+                    "chuanyue",
+                    "hougong",
+                    "dushi",
+                    "wuxia",
+                    "lishi",
+                    "tongren",
+                    "lizhi",
+                    "baihe",
+                    "zhiyu",
+                    "jijia",
+                    "chunai",
+                    "meishi",
+                    "xuexing",
+                    "jiangshi",
+                    "egao",
+                    "nuexin",
+                    "dongzuo",
+                    "jingxian",
+                    "weimei",
+                    "zhenhan",
+                    "fuchou",
+                    "zhentan",
+                    "naodong",
+                    "qihuan",
+                    "gongdou",
+                    "baoxiao",
+                    "yundong",
+                    "qingchun",
+                    "lingyi",
+                    "gufeng",
+                    "quanmou",
+                    "jiecao",
+                    "mingxing",
+                    "anhei",
+                    "shehui",
+                    "langman",
+                    "lanmu",
+                    "xianxia",
+                    "qita",
+                    "weiniang"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "地区",
+        "options":  [
+                        "全部",
+                        "日韩",
+                        "内地",
+                        "港台",
+                        "欧美",
+                        "其他"
+                    ],
+        "ids":  [
+                    "all",
+                    "zaixian_rhmh",
+                    "zaixian_dlmh",
+                    "zaixian_gtmh",
+                    "zaixian_ommh",
+                    "zaixian_qita"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "版本",
+        "options":  [
+                        "全部",
+                        "TV版",
+                        "OVA版",
+                        "剧场版",
+                        "真人版",
+                        "特典版",
+                        "宣传片",
+                        "其他"
+                    ],
+        "ids":  [
+                    "all",
+                    "tvban",
+                    "ovaban",
+                    "juchangban",
+                    "zhenrenban",
+                    "tedianban",
+                    "xuanchuanban",
+                    "qitaban"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "读者",
+        "options":  [
+                        "全部",
+                        "少年",
+                        "少女",
+                        "青年",
+                        "少儿"
+                    ],
+        "ids":  [
+                    "all",
+                    "shaonianqu",
+                    "shaonvqu",
+                    "qingnian",
+                    "shaoer"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "特殊",
+        "options":  [
+                        "全部",
+                        "神漫",
+                        "知音漫客",
+                        "飒漫画",
+                        "飒漫乐画",
+                        "漫画派对",
+                        "中国卡通",
+                        "风炫动漫",
+                        "霸道总裁"
+                    ],
+        "ids":  [
+                    "all",
+                    "shenman",
+                    "zhiyinmanke",
+                    "samanhua",
+                    "samanlehua",
+                    "manhuapaidui",
+                    "zhongguokatong",
+                    "fengxuandongman",
+                    "badaozongcai"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "颜色",
+        "options":  [
+                        "全部",
+                        "彩色",
+                        "黑白"
+                    ],
+        "ids":  [
+                    "all",
+                    "caise",
+                    "heibai"
+                ]
+    },
+    {
+        "type":  "select",
+        "title":  "品质",
+        "options":  [
+                        "全部",
+                        "精品",
+                        "热门",
+                        "新手"
+                    ],
+        "ids":  [
+                    "all",
+                    "pinzhijingpin",
+                    "pinzhiremen",
+                    "pinzhixinshou"
+                ]
+    }
+]
